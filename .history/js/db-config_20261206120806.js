@@ -22,7 +22,12 @@ var CREDENTIALS = (typeof CREDENTIALS !== 'undefined') ? CREDENTIALS : { firebas
 
 var DB_CONFIG = {
   // Текущий провайдер: 'firebase' | 'pocketbase'
-  provider: 'firebase',
+  provider: 'pocketbase',
+
+  // ============================================================================
+  // КОНФИГУРАЦИЯ СЕРВЕРА (Node.js API, используется для Firebase Admin операций)
+  // ============================================================================
+  server: CREDENTIALS.server || {},
 
   // ============================================================================
   // FIREBASE КОНФИГУРАЦИЯ (из credentials.js)
@@ -38,16 +43,21 @@ var DB_CONFIG = {
   // НАЗВАНИЯ КОЛЛЕКЦИЙ (отдельно для каждого провайдера)
   // ============================================================================
   firebaseCollections: {
-    VOLLEYBALL: 'volleyball1',
-    MATCHES: 'matches1',
+    VOLLEYBALL: 'volleyball',
+    MATCHES: 'matches',
     USERS: 'users',
-    AUTH_LOG: 'auth_log'
+    SESSIONS: 'sessions', // Только для Firebase
+    AUTH_LOG: 'auth_log',
+    TEMPLATES: 'templates',
+    TOURNAMENTS: 'tournaments'
   },
   pocketbaseCollections: {
     VOLLEYBALL: 'volleyball',
     MATCHES: 'matches',
     USERS: 'scoreusers',
-    AUTH_LOG: 'auth_log'
+    AUTH_LOG: 'auth_log',
+    TEMPLATES: 'templates',
+    TOURNAMENTS: 'tournaments'
   },
 
   // Техническая коллекция для обычных пользователей приложения (не для бизнес-логики)
@@ -71,6 +81,16 @@ var DB_CONFIG = {
   // ПАРАМЕТРЫ АВТОРИЗАЦИИ
   // ============================================================================
   ENABLE_AUTH: 1, // 1 — включить, 0 — отключить
+  SESSION_EXPIRY_DAYS: 3, // Срок жизни сессии в днях
+
+  // ============================================================================
+  // ЛОГИРОВАНИЕ АУТЕНТИФИКАЦИИ
+  // ============================================================================
+  // Таймаут (в секундах) ожидания ответа при входе в систему.
+  // По истечении таймаута выводится ошибка и событие логируется.
+  AUTH_LOGIN_TIMEOUT_SECONDS: 15,
+  // Путь к файлу лога аутентификации (используется сервером, когда БД недоступна)
+  AUTH_LOG_FILE: 'logs/auth_log.log',
 
   // ============================================================================
   // НАСТРОЙКИ ЛОГОТИПА
@@ -92,6 +112,8 @@ var COLLECTIONS = DB_CONFIG.collections;
 var VOLLEYBALL_COLLECTION = COLLECTIONS.VOLLEYBALL;
 var MATCHES_COLLECTION = COLLECTIONS.MATCHES;
 var USERS_COLLECTION = COLLECTIONS.USERS;
+var TEMPLATES_COLLECTION = COLLECTIONS.TEMPLATES;
+var TOURNAMENTS_COLLECTION = COLLECTIONS.TOURNAMENTS;
 var GAME_CONSTANTS = DB_CONFIG.constants;
 var ENABLE_AUTH = DB_CONFIG.ENABLE_AUTH;
 var LOGO_FILE_NAME = DB_CONFIG.LOGO_FILE_NAME;
@@ -136,6 +158,7 @@ if (typeof module !== 'undefined' && module.exports) {
     ENABLE_AUTH: ENABLE_AUTH,
     LOGO_BASE64: LOGO_BASE64,
     LOGO_FILE_NAME: LOGO_FILE_NAME,
+    TOURNAMENTS_COLLECTION: TOURNAMENTS_COLLECTION,
     firebaseConfig: firebaseConfig
   };
 }
