@@ -2291,6 +2291,69 @@
     localStorage.setItem('mobile_theme', isLight ? 'light' : 'dark');
   }
 
+  // ===== FULLSCREEN (только при открытии в браузере) =====
+
+  function isRunningAsApp() {
+    var ua = navigator.userAgent || '';
+    if (/VolleyballWebView/i.test(ua)) return true;
+    if (navigator.standalone === true) return true;
+    if (window.matchMedia) {
+      if (window.matchMedia('(display-mode: standalone)').matches) return true;
+      if (window.matchMedia('(display-mode: fullscreen)').matches) return true;
+      if (window.matchMedia('(display-mode: minimal-ui)').matches) return true;
+    }
+    return false;
+  }
+
+  function getFullscreenElement() {
+    return document.fullscreenElement || document.webkitFullscreenElement || null;
+  }
+
+  function updateFullscreenButton() {
+    var btn = document.getElementById('fullscreenBtn');
+    if (!btn) return;
+    var active = !!getFullscreenElement();
+    var label = active ? 'Выйти из полноэкранного режима' : 'Во весь экран';
+    btn.title = label;
+    btn.setAttribute('aria-label', label);
+    btn.style.display = '';
+  }
+
+  function toggleFullscreen() {
+    var docEl = document.documentElement;
+    if (getFullscreenElement()) {
+      var exitFn = document.exitFullscreen || document.webkitExitFullscreen;
+      if (exitFn) {
+        try {
+          var p = exitFn.call(document);
+          if (p && p.catch) p.catch(function() {});
+        } catch (e) {}
+      }
+    } else {
+      var reqFn = docEl.requestFullscreen || docEl.webkitRequestFullscreen;
+      if (reqFn) {
+        try {
+          var p2 = reqFn.call(docEl);
+          if (p2 && p2.catch) p2.catch(function() {});
+        } catch (e) {}
+      }
+    }
+  }
+
+  function initFullscreen() {
+    var btn = document.getElementById('fullscreenBtn');
+    if (!btn) return;
+    var canFullscreen = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+    if (isRunningAsApp() || !canFullscreen) {
+      btn.style.display = 'none';
+      return;
+    }
+    updateFullscreenButton();
+    btn.addEventListener('click', toggleFullscreen);
+    document.addEventListener('fullscreenchange', updateFullscreenButton);
+    document.addEventListener('webkitfullscreenchange', updateFullscreenButton);
+  }
+
   function initProviderBadge() {
     var badge = document.getElementById('dbProviderBadge');
     if (!badge) return;
@@ -2585,6 +2648,7 @@
 
   function init() {
     initTheme();
+    initFullscreen();
     initProviderBadge();
     initLogo();
     initTabs();
