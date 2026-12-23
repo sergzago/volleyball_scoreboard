@@ -2312,11 +2312,17 @@
   function updateFullscreenButton() {
     var btn = document.getElementById('fullscreenBtn');
     if (!btn) return;
-    var active = !!getFullscreenElement();
+    var active = !!getFullscreenElement() ||
+      document.documentElement.classList.contains('mobile-immersive');
     var label = active ? 'Выйти из полноэкранного режима' : 'Во весь экран';
     btn.title = label;
     btn.setAttribute('aria-label', label);
     btn.style.display = '';
+  }
+
+  function togglePseudoFullscreen() {
+    document.documentElement.classList.toggle('mobile-immersive');
+    updateFullscreenButton();
   }
 
   function toggleFullscreen() {
@@ -2334,8 +2340,17 @@
       if (reqFn) {
         try {
           var p2 = reqFn.call(docEl);
-          if (p2 && p2.catch) p2.catch(function() {});
-        } catch (e) {}
+          if (p2 && p2.catch) {
+            p2.catch(function() {
+              if (!getFullscreenElement()) togglePseudoFullscreen();
+            });
+          }
+        } catch (e) {
+          togglePseudoFullscreen();
+        }
+      } else {
+        // На iPhone Safari полноэкранный API недоступен — используем режим без шапки и вкладок
+        togglePseudoFullscreen();
       }
     }
   }
@@ -2343,8 +2358,7 @@
   function initFullscreen() {
     var btn = document.getElementById('fullscreenBtn');
     if (!btn) return;
-    var canFullscreen = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
-    if (isRunningAsApp() || !canFullscreen) {
+    if (isRunningAsApp()) {
       btn.style.display = 'none';
       return;
     }
