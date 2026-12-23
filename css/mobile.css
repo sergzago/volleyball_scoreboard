@@ -172,40 +172,6 @@ html, body {
   background: var(--bg-card-hover);
 }
 
-/* Резервный полноэкранный режим для браузеров без Fullscreen API (например, iPhone Safari) */
-html.mobile-immersive .app-header {
-  position: fixed;
-  top: 6px;
-  right: 6px;
-  z-index: 1000;
-  background: transparent;
-  border: none;
-  padding: 0;
-}
-
-html.mobile-immersive .header-row-top,
-html.mobile-immersive .header-row-bottom .user-info,
-html.mobile-immersive #themeToggle,
-html.mobile-immersive #logoutBtn {
-  display: none;
-}
-
-html.mobile-immersive .header-actions {
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  padding: 2px;
-  box-shadow: var(--shadow);
-}
-
-html.mobile-immersive .bottom-tabs {
-  display: none;
-}
-
-html.mobile-immersive .tab-content {
-  padding-bottom: 16px;
-}
-
 /* ===== CONTENT AREA ===== */
 .tab-content {
   flex: 1;

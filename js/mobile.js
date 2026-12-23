@@ -2312,17 +2312,21 @@
   function updateFullscreenButton() {
     var btn = document.getElementById('fullscreenBtn');
     if (!btn) return;
-    var active = !!getFullscreenElement() ||
-      document.documentElement.classList.contains('mobile-immersive');
+    var active = !!getFullscreenElement();
     var label = active ? 'Выйти из полноэкранного режима' : 'Во весь экран';
     btn.title = label;
     btn.setAttribute('aria-label', label);
     btn.style.display = '';
   }
 
-  function togglePseudoFullscreen() {
-    document.documentElement.classList.toggle('mobile-immersive');
-    updateFullscreenButton();
+  function showFullscreenHint() {
+    var n = document.getElementById('notification');
+    if (!n) return;
+    n.textContent = 'В Safari на iPhone полноэкранный режим недоступен. Добавьте страницу на экран «Домой» и откройте её как приложение.';
+    n.style.maxWidth = 'calc(100vw - 40px)';
+    n.style.whiteSpace = 'normal';
+    n.className = 'notification success show';
+    setTimeout(function() { n.className = 'notification'; }, 5000);
   }
 
   function toggleFullscreen() {
@@ -2342,15 +2346,15 @@
           var p2 = reqFn.call(docEl);
           if (p2 && p2.catch) {
             p2.catch(function() {
-              if (!getFullscreenElement()) togglePseudoFullscreen();
+              if (!getFullscreenElement()) showFullscreenHint();
             });
           }
         } catch (e) {
-          togglePseudoFullscreen();
+          showFullscreenHint();
         }
       } else {
-        // На iPhone Safari полноэкранный API недоступен — используем режим без шапки и вкладок
-        togglePseudoFullscreen();
+        // На iPhone Safari полноэкранный API недоступен
+        showFullscreenHint();
       }
     }
   }
