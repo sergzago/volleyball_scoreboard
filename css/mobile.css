@@ -478,6 +478,13 @@ html, body {
   transform: none;
 }
 
+.game-start-info {
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--text-secondary);
+  text-align: center;
+}
+
 /* ===== SCORE SECTION ===== */
 .score-display {
   display: flex;

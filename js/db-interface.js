@@ -1174,6 +1174,7 @@
         classic_switch_needed: deleteField(),
         classic_switch_shown: deleteField(),
         classic_switch_message: deleteField(),
+        start_time: deleteField(),
         lastEdited: serverTimestamp(),
         username: userInfo.username || '',
         displayname: userInfo.displayname || ''

@@ -424,6 +424,29 @@ function renderCtlUI() {
       $(".beach-match-status").addClass("hidden").text("");
     }
     var matchFinished = beachFinished || classicFinished || matchPending || setPending;
+    // Кнопка "Начало игры" исчезает после нажатия (когда в БД сохранено время начала игры)
+    var startTime = scoreboard_data['start_time'];
+    var gameStarted = !!startTime;
+    var $gameStartBtn = $('.game-start-btn');
+    var $gameStartInfo = $('#ctlGameStartInfo');
+    if (startTime || matchFinished) {
+      $gameStartBtn.hide();
+    } else {
+      $gameStartBtn.show().prop('disabled', false);
+    }
+    if (startTime) {
+      var startTimeStr = '';
+      try {
+        var startTimeValue = typeof startTime === 'string' ? startTime.replace(' ', 'T') : (startTime.toDate ? startTime.toDate() : startTime);
+        var sd = new Date(startTimeValue);
+        if (!isNaN(sd.getTime())) {
+          startTimeStr = ('0' + sd.getHours()).slice(-2) + ':' + ('0' + sd.getMinutes()).slice(-2) + ':' + ('0' + sd.getSeconds()).slice(-2);
+        }
+      } catch (e) { startTimeStr = ''; }
+      $gameStartInfo.text('Начало игры: ' + (startTimeStr || startTime)).show();
+    } else {
+      $gameStartInfo.text('').hide();
+    }
     var pendingNewSet = !!scoreboard_data['pending_new_set'];
     var startOfSet = (ensureNumber(scoreboard_data['home_score'])===0) && (ensureNumber(scoreboard_data['away_score'])===0);
 
@@ -432,14 +455,16 @@ function renderCtlUI() {
     // Признак активного таймаута — отдельное поле, не связанное с режимом отображения (show).
     // Раньше show===6 означал и "верх надпись+низ", и таймаут, из-за чего выбор этого режима блокировал счёт.
     var isTimeoutActive = !!scoreboard_data['timeout_active'];
-    var scoreButtonsDisabled = pendingNewSet || matchFinished || isTimeoutActive;
+    var scoreButtonsDisabled = pendingNewSet || matchFinished || isTimeoutActive || !gameStarted;
 
     // Во время таймаута блокируем кнопки показа табло: случайное нажатие
     // сбрасывает show=6 и «выключает» таймаут, рассинхронизируя страницы
-    $(".show-select").prop('disabled', isTimeoutActive);
+    $(".show-select").prop('disabled', isTimeoutActive || !gameStarted);
+    $(".label-btn").prop('disabled', !gameStarted);
+    $("#custom_label").prop('disabled', !gameStarted);
 
     // Блокировка кнопок в блоке "Счёт" (фолы) в середине сета
-    var foulButtonsDisabled = !startOfSet && !pendingNewSet && !matchFinished;
+    var foulButtonsDisabled = !gameStarted || (!startOfSet && !pendingNewSet && !matchFinished);
 
     // Disable score buttons after set finished (pending new set) or during timeout
     $(".score-btn").prop('disabled', scoreButtonsDisabled);
@@ -448,7 +473,7 @@ function renderCtlUI() {
     // Also disable the other button when one team's timeout is active (show=6)
     // Also disable when team has used all timeouts (classic: 2, beach: 1, custom: count_timeouts)
     // Note: timeout buttons should NOT be disabled during timeout (they toggle it off)
-    var timeoutBaseDisabled = (pendingNewSet || matchFinished || startOfSet);
+    var timeoutBaseDisabled = (pendingNewSet || matchFinished || startOfSet || !gameStarted);
     var beachMode = isBeachMode();
     var customMode = !!scoreboard_data['custom_mode'];
     var maxTimeouts;
@@ -505,7 +530,8 @@ function renderCtlUI() {
     }).prop('disabled', matchFinished || foulButtonsDisabled);
 
     // New Set button enabled only when there's a pending new set (and not waiting for confirmation)
-    $(".new-set-btn").prop('disabled', !pendingNewSet || matchFinished);
+    $(".new-set-btn").prop('disabled', !pendingNewSet || matchFinished || !gameStarted);
+    $(".side-switch-btn").prop('disabled', matchFinished || !gameStarted);
     // Highlight button with red background when pending new set
     if(pendingNewSet && !matchFinished){
       $(".new-set-btn").css('background-color', '#ff0000').css('color', '#ffffff');
@@ -514,7 +540,7 @@ function renderCtlUI() {
     }
     // Period buttons: enable only at initial moment or after set/match end (but not during confirmation)
     var unlimitedScore = !!scoreboard_data['unlimited_score'];
-    var enablePeriodButtons = (unlimitedScore || startOfSet || pendingNewSet || !!scoreboard_data['classic_match_finished'] || !!scoreboard_data['beach_match_finished']) && !matchPending;
+    var enablePeriodButtons = gameStarted && (unlimitedScore || startOfSet || pendingNewSet || !!scoreboard_data['classic_match_finished'] || !!scoreboard_data['beach_match_finished']) && !matchPending;
     var periodDisabled = !enablePeriodButtons || setPending;
     $(".period-btn").prop('disabled', periodDisabled);
 
@@ -635,6 +661,9 @@ function saveMatchResult(setHistory, overallHome, overallAway){
     is_deleted: false, // Флаг удаления (для возможности отмены)
     template_id: scoreboard_data['template_id'] || ''
   };
+  if (scoreboard_data['start_time']) {
+    matchData.start_time = scoreboard_data['start_time'];
+  }
 
   matches_collection.add(matchData).then(function(docRef) {
     console.log('Match result saved with ID: ', docRef.id);
@@ -1576,6 +1605,15 @@ $(document).ready(function(){
         console.error('Scoreboard reset failed:', err);
         alert('Ошибка при сбросе: ' + err.message);
       });
+  });
+
+  $(".game-start-btn").click(function(){
+    if (scoreboard_data['start_time']) return;
+    var startedAt = DB.serverTimestamp();
+    scoreboard_data['start_time'] = startedAt;
+    $(this).prop('disabled', true).hide();
+    update_db({ start_time: startedAt });
+    renderCtlUI();
   });
   $(".period-btn").click(function(){
     // Блокировка при ожидании подтверждения завершения матча

@@ -68,7 +68,8 @@
     beach_current_set: 1,
     beach_switch_message: '',
     classic_tiebreak_switch_done: true,
-    pending_new_set: false
+    pending_new_set: false,
+    start_time: null
   };
 
   // ===== HELPERS =====
@@ -1016,6 +1017,37 @@
       hide(statusEl);
     }
 
+    // Кнопка "Начало игры" исчезает после нажатия (когда в БД сохранено время начала игры)
+    var gameStartBtn = document.getElementById('gameStartBtn');
+    var gameStartInfo = document.getElementById('gameStartInfo');
+    var startTime = data['start_time'];
+    var gameStarted = !!startTime;
+    if (gameStartBtn) {
+      if (startTime || matchFinished) {
+        gameStartBtn.style.display = 'none';
+      } else {
+        gameStartBtn.style.display = '';
+        gameStartBtn.disabled = false;
+      }
+    }
+    if (gameStartInfo) {
+      if (startTime) {
+        var startTimeStr = '';
+        try {
+          var startTimeValue = typeof startTime === 'string' ? startTime.replace(' ', 'T') : (startTime.toDate ? startTime.toDate() : startTime);
+          var sd = new Date(startTimeValue);
+          if (!isNaN(sd.getTime())) {
+            startTimeStr = ('0' + sd.getHours()).slice(-2) + ':' + ('0' + sd.getMinutes()).slice(-2) + ':' + ('0' + sd.getSeconds()).slice(-2);
+          }
+        } catch (e) { startTimeStr = ''; }
+        gameStartInfo.textContent = 'Начало игры: ' + (startTimeStr || startTime);
+        gameStartInfo.style.display = '';
+      } else {
+        gameStartInfo.textContent = '';
+        gameStartInfo.style.display = 'none';
+      }
+    }
+
     var pendingNewSet = !!data['pending_new_set'];
     var startOfSet = ensureNumber(data['home_score']) === 0 && ensureNumber(data['away_score']) === 0;
     // Признак активного таймаута — отдельное поле, не связанное с режимом отображения (show).
@@ -1029,14 +1061,14 @@
       btn.classList.toggle('active', val === currentShow);
     });
 
-    var scoreButtonsDisabled = pendingNewSet || matchFinished || isTimeoutActive || setPending; // Обновлено
+    var scoreButtonsDisabled = pendingNewSet || matchFinished || isTimeoutActive || setPending || !gameStarted;
     document.querySelectorAll('.score-btn').forEach(function(btn) { btn.disabled = scoreButtonsDisabled; });
 
     // Во время таймаута блокируем кнопки показа табло: случайное нажатие
     // сбрасывает show=6 и «выключает» таймаут, рассинхронизируя страницы
-    document.querySelectorAll('.show-select').forEach(function(btn) { btn.disabled = isTimeoutActive; });
+    document.querySelectorAll('.show-select').forEach(function(btn) { btn.disabled = isTimeoutActive || !gameStarted; });
 
-    var foulButtonsDisabled = !startOfSet && !pendingNewSet && !matchFinished;
+    var foulButtonsDisabled = !gameStarted || (!startOfSet && !pendingNewSet && !matchFinished);
     document.querySelectorAll('.foul-btn').forEach(function(btn) { btn.disabled = foulButtonsDisabled; });
 
     // Фолы доступны только администраторам
@@ -1047,7 +1079,7 @@
     var setsAdminNote = document.getElementById('controlSetsAdminNote');
     if (setsAdminNote) setsAdminNote.style.display = isAdmin ? 'none' : '';
 
-    var timeoutBaseDisabled = pendingNewSet || matchFinished || startOfSet;
+    var timeoutBaseDisabled = pendingNewSet || matchFinished || startOfSet || !gameStarted;
     if (isCustomMode()) syncCustomSettings();
     var maxTimeouts = isCustomMode() ? getCustomMaxTimeouts() : (beachMode ? 1 : 2);
     var homeTimeouts = ensureNumber(data['home_timeouts']);
@@ -1085,10 +1117,13 @@
     var resetBtn = document.querySelector('.reset-btn');
     var periodBtns = document.querySelectorAll('.period-btn');
     
-    newSetBtn.disabled = !pendingNewSet || matchFinished;
-    sideSwitchBtn.disabled = matchFinished;
+    newSetBtn.disabled = !pendingNewSet || matchFinished || !gameStarted;
+    sideSwitchBtn.disabled = matchFinished || !gameStarted;
+    var labelBtn = document.querySelector('.label-btn');
+    if (labelBtn) labelBtn.disabled = !gameStarted;
+    if (mCustomLabelEl) mCustomLabelEl.disabled = !gameStarted;
     periodBtns.forEach(function(btn) {
-      var enablePeriodButtons = (unlimitedScore || startOfSet || pendingNewSet || !!data['classic_match_finished'] || !!data['beach_match_finished']) && !matchPending;
+      var enablePeriodButtons = gameStarted && (unlimitedScore || startOfSet || pendingNewSet || !!data['classic_match_finished'] || !!data['beach_match_finished']) && !matchPending;
       btn.disabled = !enablePeriodButtons;
       // Период доступен только администраторам
       if (!isAdmin) btn.disabled = true;
@@ -1256,6 +1291,9 @@
       is_deleted: false,
       template_id: mobileScoreboardData['template_id'] || ''
     };
+    if (mobileScoreboardData['start_time']) {
+      matchData.start_time = mobileScoreboardData['start_time'];
+    }
 
     DB.matches.add(matchData).then(function(docRef) {
       console.log('Match saved:', docRef.id);
@@ -2099,6 +2137,19 @@
       update_db(update);
     });
 
+    // Game start
+    var gameStartBtnEl = document.getElementById('gameStartBtn');
+    if (gameStartBtnEl) gameStartBtnEl.addEventListener('click', function() {
+      if (!mobileGameConnected) return;
+      if (mobileScoreboardData['start_time']) return;
+      var startedAt = DB.serverTimestamp();
+      mobileScoreboardData['start_time'] = startedAt;
+      this.disabled = true;
+      this.style.display = 'none';
+      update_db({ start_time: startedAt });
+      updateControlUI(mobileScoreboardData);
+    });
+
     // New set
     document.querySelector('.new-set-btn').addEventListener('click', function() {
       var update = { home_score: 0, away_score: 0, beach_switch_message: '', home_timeouts: 0, away_timeouts: 0 };
@@ -2172,6 +2223,7 @@
         pending_away_side: DB.deleteField(), pending_classic_tiebreak_switch_done: DB.deleteField(),
         classic_switch_needed: DB.deleteField(), classic_switch_shown: DB.deleteField(),
         classic_switch_message: DB.deleteField(),
+        start_time: DB.deleteField(),
         lastEdited: DB.serverTimestamp(), username: userInfo.username || '', displayname: userInfo.displayname || ''
       };
 

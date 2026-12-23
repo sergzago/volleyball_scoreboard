@@ -502,6 +502,17 @@
       },
       {
         "hidden": false,
+        "id": "date902184736",
+        "max": "",
+        "min": "",
+        "name": "start_time",
+        "presentable": false,
+        "required": false,
+        "system": false,
+        "type": "date"
+      },
+      {
+        "hidden": false,
         "id": "date756380624",
         "max": "",
         "min": "",
