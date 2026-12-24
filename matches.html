@@ -857,10 +857,36 @@
                 
                 // Форматирование даты и времени
                 var dateTimeStr = '-';
+                var startTime = null;
+                if (data.start_time) {
+                    if (data.start_time.toDate) {
+                        startTime = data.start_time.toDate();
+                    } else if (typeof data.start_time === 'string') {
+                        startTime = new Date(data.start_time.replace(' ', 'T'));
+                    } else {
+                        startTime = new Date(data.start_time);
+                    }
+                    if (isNaN(startTime.getTime())) startTime = null;
+                }
+                var endTime = null;
                 if (data.date_time) {
-                    var date = new Date(data.date_time);
-                    dateTimeStr = date.toLocaleDateString('ru-RU') + '<br><span class="match-time">' + 
-                        date.toLocaleTimeString('ru-RU', {hour: '2-digit', minute: '2-digit'}) + '</span>';
+                    endTime = new Date(data.date_time);
+                    if (isNaN(endTime.getTime())) endTime = null;
+                }
+                var displayDate = endTime || startTime;
+                if (displayDate) {
+                    var timeText = '';
+                    if (startTime) {
+                        timeText += startTime.toLocaleTimeString('ru-RU', {hour: '2-digit', minute: '2-digit'});
+                    }
+                    if (endTime) {
+                        timeText += (timeText ? '–' : '') +
+                            endTime.toLocaleTimeString('ru-RU', {hour: '2-digit', minute: '2-digit'});
+                    }
+                    dateTimeStr = displayDate.toLocaleDateString('ru-RU');
+                    if (timeText) {
+                        dateTimeStr += '<br><span class="match-time">' + timeText + '</span>';
+                    }
                 }
                 
                 // Формирование счёта
