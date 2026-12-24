@@ -52,12 +52,12 @@ var DB_CONFIG = {
     TOURNAMENTS: 'tournaments'
   },
   pocketbaseCollections: {
-    VOLLEYBALL: 'volleyball',
-    MATCHES: 'matches',
+    VOLLEYBALL: 'volleyball1',
+    MATCHES: 'matches1',
     USERS: 'scoreusers',
     AUTH_LOG: 'auth_log',
-    TEMPLATES: 'templates',
-    TOURNAMENTS: 'tournaments'
+    TEMPLATES: 'templates1',
+    TOURNAMENTS: 'tournaments1'
   },
 
   // Техническая коллекция для обычных пользователей приложения (не для бизнес-логики)

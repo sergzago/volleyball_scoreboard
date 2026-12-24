@@ -995,9 +995,20 @@
 
             // Date and time
             html += '<td class="match-date">';
-            if (match.date_time) {
-              html += formatDateDisplay(match.date_time);
-              html += '<br><span class="match-time">' + formatTimeDisplay(match.date_time) + '</span>';
+            var startTime = parseMatchDate(match.start_time);
+            var displayDate = match.date_time || startTime;
+            if (displayDate) {
+              html += formatDateDisplay(displayDate);
+              var timeText = '';
+              if (startTime) {
+                timeText += formatTimeDisplay(startTime);
+              }
+              if (match.date_time) {
+                timeText += (timeText ? '–' : '') + formatTimeDisplay(match.date_time);
+              }
+              if (timeText) {
+                html += '<br><span class="match-time">' + timeText + '</span>';
+              }
             } else {
               html += '-';
             }
